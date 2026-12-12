@@ -7,7 +7,9 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.io.*;
+import java.util.Arrays;
 import java.util.function.Supplier;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -126,6 +128,18 @@ public class ReaderTest {
 
         assertArrayEquals(new Integer[0], reader.readNValues(0));
         assertArrayEquals(new Integer[] {1, 2, 3}, reader.readAll());
+    }
+
+    @Test
+    void testReadNValuesLargeBuffer() throws IOException {
+        InputStream input = new ByteArrayInputStream(
+                new byte[257 * Integer.BYTES]
+        );
+        Reader<Integer> reader = new ReadImplTest(input);
+        Integer[] integers = new Integer[257];
+        Arrays.fill(integers, 0);
+
+        assertArrayEquals(integers, reader.readNValues(257));
     }
 
 }

@@ -5,10 +5,7 @@ import org.jetbrains.annotations.Range;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
 
 /**
  * Reads typed values from an input stream.
@@ -108,26 +105,30 @@ public abstract class Reader<T> {
         int remain = n;
         List<T[]> list = new ArrayList<>();
         int total = 0;
-        int count = 0;
+        int count;
         while (remain > 0) {
             T[] buf = this.arrayFactory.newArray(Math.min(remain, MAX_READ_BUFFER_SIZE));
             count = read(buf, 0, buf.length);
+
             if (count == -1)
                 break;
+
+            if (count != buf.length)
+                buf = Arrays.copyOf(buf, count);
+
             total += count;
             remain -= count;
             list.add(buf);
         }
 
-        count = count == -1 ? 0 : count;
-
         T[] result = this.arrayFactory.newArray(total);
         int index = 0;
         remain = total;
         for (T[] array : list) {
-            remain = Math.max(remain, count);
-            System.arraycopy(array, 0, result, index, remain);
-            remain -= array.length;
+            count = Math.min(remain, array.length);
+            System.arraycopy(array, 0, result, index, count);
+            remain -= count;
+            index += count;
         }
 
         return result;
