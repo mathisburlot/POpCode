@@ -7,10 +7,10 @@ import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.util.Optional;
 
-public class ReadImplTest extends Reader<Integer> {
+public class ReaderImplTest extends Reader<Integer> {
 
 
-    public ReadImplTest(@NotNull InputStream inputStream) {
+    public ReaderImplTest(@NotNull InputStream inputStream) {
         super(inputStream, INTEGER_ARRAY_FACTORY);
     }
 
