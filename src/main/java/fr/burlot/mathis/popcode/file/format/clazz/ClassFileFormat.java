@@ -3,6 +3,7 @@ package fr.burlot.mathis.popcode.file.format.clazz;
 import fr.burlot.mathis.popcode.file.format.FileFormat;
 import fr.burlot.mathis.popcode.file.format.Structure;
 import fr.burlot.mathis.popcode.file.format.StructureBuilder;
+import fr.burlot.mathis.popcode.file.format.clazz.attributes.AttributeStructures;
 import fr.burlot.mathis.popcode.file.format.clazz.constantpool.*;
 import fr.burlot.mathis.popcode.file.format.clazz.field.FieldStructure;
 import fr.burlot.mathis.popcode.file.format.items.type.FixeSizeItemType;
@@ -60,7 +61,7 @@ public class ClassFileFormat extends FileFormat {
                 .withArray("constant_pool",
                         "constant_pool_count",
                         i -> i - 1,
-                        constantPoolStructures(),
+                        ClassFileFormat::constantPoolStructures,
                         (tag, structures) -> {
                             int tagValue = (int) tag;
                             if (tagValue < 0 || tagValue >= structures.length || structures[tagValue] == null)
@@ -75,9 +76,21 @@ public class ClassFileFormat extends FileFormat {
                 .withItem("fields_count", 2)
                 .withArray("fields", "fields_count", new FieldStructure())
                 .withItem("methods_count", 2)
-                .withItem("methods", -1) // todo
-                .withItem("attributes_count", 2)
-                .withItem("attributes", -1) // todo
+                .withArray("methods", "methods_count", StructureBuilder.create()
+                        .withItem("access_flags", FixeSizeItemType.U2)
+                        .withItem("name_index", FixeSizeItemType.U2)
+                        .withItem("descriptor_index", FixeSizeItemType.U2)
+                        .withItem("attributes_count", FixeSizeItemType.U2)
+                        .withArray("attributes",
+                                "attributes_count",
+                                AttributeStructures::attributes,
+                                AttributeStructures::attributeDispatcher)
+                        .build()
+                ).withItem("attributes_count", 2)
+                .withArray("attributes",
+                        "attributes_count",
+                        AttributeStructures::attributes,
+                        AttributeStructures::attributeDispatcher)
                 .build();
         return new ClassFileFormat(structure);
     }
@@ -102,5 +115,12 @@ public class ClassFileFormat extends FileFormat {
         structures[19] = CONSTANT_MODULE;
         structures[20] = CONSTANT_PACKAGE;
         return structures;
+    }
+
+    @Override
+    public String toString() {
+        return "ClassFileFormat{" +
+                "structure=" + structure +
+                '}';
     }
 }

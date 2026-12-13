@@ -16,7 +16,7 @@ public class AttributeInnerClass extends AbstractAttributeStructure {
         this.items[2] = new StructureItem("number_of_classes", FixeSizeItemType.U2);
         this.items[3] = new StructureItem("classes",
                 new StructArrayItemType("number_of_classes", i -> i,
-                        new Structure[] {
+                        () -> new Structure[] {
                                 StructureBuilder.create()
                                         .withItem("inner_class_info_index", FixeSizeItemType.U2)
                                         .withItem("outer_class_info_index", FixeSizeItemType.U2)

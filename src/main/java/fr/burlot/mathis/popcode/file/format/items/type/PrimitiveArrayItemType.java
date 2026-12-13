@@ -10,4 +10,12 @@ public class PrimitiveArrayItemType extends ArrayItemType {
         super(countRef, countModifier);
         this.itemType = itemType;
     }
+
+    @Override
+    public String toString() {
+        return "PrimitiveArrayItemType{" +
+                "itemType=" + itemType +
+                ", countRef='" + countRef + '\'' +
+                '}';
+    }
 }

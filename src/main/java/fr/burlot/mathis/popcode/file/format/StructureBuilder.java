@@ -11,6 +11,7 @@ import java.util.Arrays;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 public class StructureBuilder {
 
@@ -37,7 +38,7 @@ public class StructureBuilder {
 
     @NotNull
     public StructureBuilder withArray(@NotNull String name, @NotNull String countRef, @NotNull Structure structure) {
-        return withArray(name, countRef, new Structure[] {structure}, (_, structures) -> structures[0]);
+        return withArray(name, countRef, () -> new Structure[] {structure}, (_, structures) -> structures[0]);
     }
 
     @NotNull
@@ -54,14 +55,14 @@ public class StructureBuilder {
 
     @NotNull
     public StructureBuilder withArray(@NotNull String name, @NotNull String countRef,
-                                      @NotNull Structure[] acceptedStructures, @NotNull StructArrayItemType.StructureDispatcher dispatcher) {
+                                      @NotNull Supplier<Structure[]> acceptedStructures, @NotNull StructArrayItemType.StructureDispatcher dispatcher) {
         return withArray(name, countRef, i -> i, acceptedStructures, dispatcher);
     }
 
     @NotNull
     public StructureBuilder withArray(@NotNull String name,
                                       @NotNull String countRef, Function<Integer, Integer> modifier,
-                                      @NotNull Structure[] acceptedStructures, StructArrayItemType.StructureDispatcher dispatcher) {
+                                      @NotNull Supplier<Structure[]> acceptedStructures, StructArrayItemType.StructureDispatcher dispatcher) {
         return withItem(name, new StructArrayItemType(countRef, modifier, acceptedStructures, dispatcher));
     }
 
@@ -91,7 +92,9 @@ public class StructureBuilder {
 
     @NotNull
     public Structure build() {
-        return new Structure(this.items.size()); // todo
+        Structure structure = new Structure(this.items.size());
+        this.items.toArray(structure.items);
+        return structure;
     }
 
 }

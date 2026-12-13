@@ -41,13 +41,13 @@ public class AttributeCode extends AbstractAttributeStructure {
         this.items[7] = new StructureItem("exception_table",
                 new StructArrayItemType("exception_table_length",
                         i -> i,
-                        new Structure[]{new ExceptionStructure()},
+                        () -> new Structure[]{new ExceptionStructure()},
                         (_, structures) -> structures[0]));
         this.items[8] = new StructureItem("attributes_count", FixeSizeItemType.U2);
         this.items[9] = new StructureItem("attributes",
                 new StructArrayItemType("attributes_count",
                         i -> i,
-                        AttributeStructures.attributes(),
+                        AttributeStructures::attributes,
                         AttributeStructures::attributeDispatcher));
     }
 

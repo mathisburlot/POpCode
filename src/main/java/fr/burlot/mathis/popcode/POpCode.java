@@ -1,9 +1,11 @@
 package fr.burlot.mathis.popcode;
 
+import fr.burlot.mathis.popcode.file.format.clazz.ClassFileFormat;
+
 public class POpCode {
 
     static void main() {
-        // entry point
+        System.out.println(ClassFileFormat.create());
     }
 
 }

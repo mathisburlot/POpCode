@@ -30,7 +30,7 @@ public class FieldStructure extends Structure {
         this.items[4] = new StructureItem("attributes",
                 new StructArrayItemType("attributes_count",
                         i -> i,
-                        AttributeStructures.attributes(),
+                        AttributeStructures::attributes,
                         AttributeStructures::attributeDispatcher));
     }
 }

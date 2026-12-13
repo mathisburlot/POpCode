@@ -46,8 +46,8 @@ public class AttributeStackMapTable extends AbstractAttributeStructure {
         this.items[3] = new StructureItem("entries",
                 new StructArrayItemType("number_of_entries",
                         i -> i,
-                        stackMapFrames(),
-                        AttributeStackMapTable::dispatchFrame)); // todo
+                        AttributeStackMapTable::stackMapFrames,
+                        AttributeStackMapTable::dispatchFrame));
     }
 
     private static Structure @NotNull [] stackMapFrames() {
@@ -56,16 +56,16 @@ public class AttributeStackMapTable extends AbstractAttributeStructure {
         frames[1] = BASE_BUILDER.get()
                 .withArray("stack",
                         "frame_type" /*ignored during parsing*/,
-                        ignore -> 1,
-                        verificationTypes(),
+                        _ -> 1,
+                        AttributeStackMapTable::verificationTypes,
                         AttributeStackMapTable::tagToVerification)
                 .build(); // SAME_LOCALS_1_STACK_ITEM
         frames[2] = BASE_BUILDER.get()
                 .withItem("offset_delta", FixeSizeItemType.U2)
                 .withArray("stack",
                         "frame_type" /*ignored during parsing*/,
-                        ignore -> 1,
-                        verificationTypes(),
+                        _ -> 1,
+                        AttributeStackMapTable::verificationTypes,
                         AttributeStackMapTable::tagToVerification)
                 .build(); // SAME_LOCALS_1_STACK_ITEM_EXTENDED
         frames[3] = BASE_BUILDER.get()
@@ -79,7 +79,7 @@ public class AttributeStackMapTable extends AbstractAttributeStructure {
                 .withArray("locals",
                         "frame_type" /* Not ignored during parsing */,
                         i -> i - 251,
-                        verificationTypes(),
+                        AttributeStackMapTable::verificationTypes,
                         AttributeStackMapTable::tagToVerification)
                 .build(); // APPEND
         frames[6] = BASE_BUILDER.get()
@@ -88,13 +88,13 @@ public class AttributeStackMapTable extends AbstractAttributeStructure {
                 .withArray("locals",
                         "number_of_locals" /* Not ignored during parsing */,
                         i -> i,
-                        verificationTypes(),
+                        AttributeStackMapTable::verificationTypes,
                         AttributeStackMapTable::tagToVerification)
                 .withItem("number_of_stack_items", FixeSizeItemType.U2)
                 .withArray("stack",
                         "number_of_stack_items" /* Not ignored during parsing */,
                         i -> i,
-                        verificationTypes(),
+                        AttributeStackMapTable::verificationTypes,
                         AttributeStackMapTable::tagToVerification)
                 .build(); // FULL_FRAME
         return frames;
