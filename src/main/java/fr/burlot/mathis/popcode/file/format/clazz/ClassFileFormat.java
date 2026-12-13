@@ -30,52 +30,29 @@ import fr.burlot.mathis.popcode.file.format.items.type.FixeSizeItemType;
  */
 public class ClassFileFormat extends FileFormat {
 
-    private static final ConstantStructure CONSTANT_UTF8 = new ConstantUtf8();
-    private static final ConstantStructure CONSTANT_INTEGER = new ConstantNumber();
-    private static final ConstantStructure CONSTANT_FLOAT = new ConstantNumber();
-    private static final ConstantStructure CONSTANT_LONG = new ConstantLargeNumber();
-    private static final ConstantStructure CONSTANT_DOUBLE = new ConstantLargeNumber();
-    private static final ConstantStructure CONSTANT_CLASS = new ConstantClass();
-    private static final ConstantStructure CONSTANT_STRING = new ConstantString();
-    private static final ConstantStructure CONSTANT_FIELDREF = new ConstantRef();
-    private static final ConstantStructure CONSTANT_METHODREF = new ConstantRef();
-    private static final ConstantStructure CONSTANT_INTERFACE_METHODREF = new ConstantRef();
-    private static final ConstantStructure CONSTANT_NAME_AND_TYPE = new ConstantNameAndType();
-    private static final ConstantStructure CONSTANT_METHOD_HANDLE = new ConstantMethodHandle();
-    private static final ConstantStructure CONSTANT_METHOD_TYPE = new ConstantMethodType();
-    private static final ConstantStructure CONSTANT_DYNAMIC = new ConstantDynamic();
-    private static final ConstantStructure CONSTANT_INVOKE_DYNAMIC = new ConstantDynamic();
-    private static final ConstantStructure CONSTANT_MODULE = new ConstantModule();
-    private static final ConstantStructure CONSTANT_PACKAGE = new ConstantPackage();
-
     private ClassFileFormat(Structure structure) {
         super(structure);
     }
 
     public static ClassFileFormat create() {
         Structure structure = StructureBuilder.create()
-                .withItem("magic", 4)
-                .withItem("minor_version", 2)
-                .withItem("major_version", 2)
-                .withItem("constant_pool_count", 2)
+                .withItem("magic", FixeSizeItemType.U4)
+                .withItem("minor_version", FixeSizeItemType.U2)
+                .withItem("major_version", FixeSizeItemType.U2)
+                .withItem("constant_pool_count", FixeSizeItemType.U2)
                 .withArray("constant_pool",
                         "constant_pool_count",
                         i -> i - 1,
-                        ClassFileFormat::constantPoolStructures,
-                        (tag, structures) -> {
-                            int tagValue = (int) tag;
-                            if (tagValue < 0 || tagValue >= structures.length || structures[tagValue] == null)
-                                throw new IllegalArgumentException("Unsupported constant pool tag: " + tagValue);
-                            return structures[tagValue];
-                        })
-                .withItem("access_flags", 2)
-                .withItem("this_class", 2)
-                .withItem("super_class", 2)
-                .withItem("interfaces_count", 2)
+                        ConstantPool::constantPoolStructures,
+                        ConstantPool::dispatch)
+                .withItem("access_flags", FixeSizeItemType.U2)
+                .withItem("this_class", FixeSizeItemType.U2)
+                .withItem("super_class", FixeSizeItemType.U2)
+                .withItem("interfaces_count", FixeSizeItemType.U2)
                 .withArray("interfaces", "interfaces_count", new FixeSizeItemType(2))
-                .withItem("fields_count", 2)
+                .withItem("fields_count", FixeSizeItemType.U2)
                 .withArray("fields", "fields_count", new FieldStructure())
-                .withItem("methods_count", 2)
+                .withItem("methods_count", FixeSizeItemType.U2)
                 .withArray("methods", "methods_count", StructureBuilder.create()
                         .withItem("access_flags", FixeSizeItemType.U2)
                         .withItem("name_index", FixeSizeItemType.U2)
@@ -86,35 +63,13 @@ public class ClassFileFormat extends FileFormat {
                                 AttributeStructures::attributes,
                                 AttributeStructures::attributeDispatcher)
                         .build()
-                ).withItem("attributes_count", 2)
+                ).withItem("attributes_count", FixeSizeItemType.U2)
                 .withArray("attributes",
                         "attributes_count",
                         AttributeStructures::attributes,
                         AttributeStructures::attributeDispatcher)
                 .build();
         return new ClassFileFormat(structure);
-    }
-
-    private static Structure[] constantPoolStructures() {
-        Structure[] structures = new Structure[21];
-        structures[1] = CONSTANT_UTF8;
-        structures[3] = CONSTANT_INTEGER;
-        structures[4] = CONSTANT_FLOAT;
-        structures[5] = CONSTANT_LONG;
-        structures[6] = CONSTANT_DOUBLE;
-        structures[7] = CONSTANT_CLASS;
-        structures[8] = CONSTANT_STRING;
-        structures[9] = CONSTANT_FIELDREF;
-        structures[10] = CONSTANT_METHODREF;
-        structures[11] = CONSTANT_INTERFACE_METHODREF;
-        structures[12] = CONSTANT_NAME_AND_TYPE;
-        structures[15] = CONSTANT_METHOD_HANDLE;
-        structures[16] = CONSTANT_METHOD_TYPE;
-        structures[17] = CONSTANT_DYNAMIC;
-        structures[18] = CONSTANT_INVOKE_DYNAMIC;
-        structures[19] = CONSTANT_MODULE;
-        structures[20] = CONSTANT_PACKAGE;
-        return structures;
     }
 
     @Override
