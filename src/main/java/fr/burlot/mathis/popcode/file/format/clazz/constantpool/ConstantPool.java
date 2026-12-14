@@ -1,10 +1,27 @@
 package fr.burlot.mathis.popcode.file.format.clazz.constantpool;
 
+import fr.burlot.mathis.popcode.error.InvalidFormatException;
 import fr.burlot.mathis.popcode.file.format.Structure;
 
 import java.util.Objects;
 
+/**
+ * Provides Java class-file constant-pool structure definitions.
+ *
+ * <p>Constant-pool entries are distinguished by their JVM tag value. Each tag
+ * maps to the structure that describes the bytes following that tag.</p>
+ *
+ * <pre>{@code
+ * u2 constant_pool_count;
+ * cp_info constant_pool[constant_pool_count - 1];
+ * }</pre>
+ *
+ * @see <a href="https://docs.oracle.com/javase/specs/jvms/se27/html/jvms-4.html#jvms-4.4">JVMS SE 27, §4.4: The Constant Pool</a>
+ */
 public class ConstantPool {
+
+    /** Creates the helper used to build and dispatch constant-pool layouts. */
+    public ConstantPool() {}
 
     private static final ConstantStructure CONSTANT_UTF8 = new ConstantUtf8();
     private static final ConstantStructure CONSTANT_INTEGER = new ConstantNumber();
@@ -24,6 +41,11 @@ public class ConstantPool {
     private static final ConstantStructure CONSTANT_MODULE = new ConstantModule();
     private static final ConstantStructure CONSTANT_PACKAGE = new ConstantPackage();
 
+    /**
+     * Builds the tag-to-structure map used for constant-pool entries.
+     *
+     * @return array indexed by a JVM constant-pool tag
+     */
     public static Structure[] constantPoolStructures() {
         Structure[] structures = new Structure[21];
         structures[1] = CONSTANT_UTF8;
@@ -46,15 +68,25 @@ public class ConstantPool {
         return structures;
     }
 
+    /**
+     * Selects the structure for a constant-pool tag.
+     *
+     * @param o parsed tag value
+     * @param structures structures indexed by JVM constant-pool tag
+     * @return structure matching {@code o}
+     * @throws fr.burlot.mathis.popcode.error.InvalidFormatException
+     *         if the tag is missing or unsupported
+     */
     public static Structure dispatch(Object o, Structure[] structures) {
         if (Objects.isNull(o))
-            throw new IllegalArgumentException("tag is null");
+            throw new InvalidFormatException("constant_pool.tag", null, "must be an integer");
 
         if (!(o instanceof Integer tag))
-            throw new IllegalArgumentException("tag is not an integer");
+            throw new InvalidFormatException("constant_pool.tag", o, "must be an integer");
 
         if (tag < 0 || tag >= structures.length || structures[tag] == null)
-            throw new IllegalArgumentException("Unsupported constant pool tag: " + tag);
+            throw new InvalidFormatException("constant_pool.tag", tag,
+                    "must identify a supported constant pool entry");
         return structures[tag];
     }
 

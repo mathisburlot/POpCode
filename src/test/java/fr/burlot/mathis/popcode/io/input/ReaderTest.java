@@ -1,5 +1,6 @@
 package fr.burlot.mathis.popcode.io.input;
 
+import fr.burlot.mathis.popcode.error.InvalidArgumentException;
 import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -13,6 +14,7 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class ReaderTest {
 
@@ -105,7 +107,10 @@ public class ReaderTest {
     @Test
     void testReadNScopeThrow() throws IOException {
         Reader<Integer> reader = new ReaderImplTest(intStream(1, 2, 3));
-        assertThrows(IllegalArgumentException.class, () -> reader.readNValues(-1));
+        InvalidArgumentException exception = assertThrows(InvalidArgumentException.class,
+                () -> reader.readNValues(-1));
+        assertTrue(exception.getMessage().contains("n"));
+        assertTrue(exception.getMessage().contains("-1"));
     }
 
     @Test

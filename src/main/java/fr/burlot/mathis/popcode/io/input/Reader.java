@@ -1,5 +1,6 @@
 package fr.burlot.mathis.popcode.io.input;
 
+import fr.burlot.mathis.popcode.error.InvalidArgumentException;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Range;
 
@@ -55,7 +56,14 @@ public abstract class Reader<T> {
 
     private static final int MAX_READ_BUFFER_SIZE = 256;
 
+    /**
+     * The stream from which values are decoded.
+     */
     protected final InputStream in;
+    /**
+     * Creates result arrays with the runtime component type expected by
+     * subclasses and callers.
+     */
     protected final GenericArrayFactory<T> arrayFactory;
 
     /**
@@ -79,26 +87,26 @@ public abstract class Reader<T> {
     public abstract Optional<T> read() throws IOException;
 
     /**
-     * Reads all remaining values from the stream.
+     * Reads values until the end of the stream.
      *
-     * @return an array containing the remaining values in read order
-     * @throws IOException if an I/O error occurs
+     * @return all values remaining in the stream, in read order
+     * @throws IOException if reading from the stream fails
      */
     public T[] readAll() throws IOException {
         return readNValues(Integer.MAX_VALUE);
     }
 
     /**
-     * Reads up to {@code n} values from the stream.
+     * Reads at most {@code n} values, stopping early at end of stream.
      *
-     * @param n maximum number of values to read
-     * @return an array containing the values read; it may be shorter than
-     *         {@code n} if the stream has fewer values remaining
-     * @throws IllegalArgumentException if {@code n} is negative
-     * @throws IOException if an I/O error occurs
+     * @param n maximum number of values to read; must be non-negative
+     * @return values read, in order; may contain fewer than {@code n} elements
+     * @throws InvalidArgumentException if {@code n} is negative
+     * @throws IOException if reading from the stream fails
      */
     public T[] readNValues(int n) throws IOException {
-        if (n < 0) throw new IllegalArgumentException("n < 0");
+        if (n < 0)
+            throw new InvalidArgumentException("n", n, "n must be greater than or equal to 0");
         if (n == 0)
             return this.arrayFactory.newArray(0);
 
@@ -107,6 +115,7 @@ public abstract class Reader<T> {
         int total = 0;
         int count;
         while (remain > 0) {
+            // Bound temporary allocations even when the caller requests a very large number.
             T[] buf = this.arrayFactory.newArray(Math.min(remain, MAX_READ_BUFFER_SIZE));
             count = read(buf, 0, buf.length);
 
@@ -121,6 +130,7 @@ public abstract class Reader<T> {
             list.add(buf);
         }
 
+        // Allocate exactly once for the result, then concatenate the filled chunks in order.
         T[] result = this.arrayFactory.newArray(total);
         int index = 0;
         remain = total;

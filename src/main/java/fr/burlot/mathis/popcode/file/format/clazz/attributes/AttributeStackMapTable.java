@@ -1,5 +1,6 @@
 package fr.burlot.mathis.popcode.file.format.clazz.attributes;
 
+import fr.burlot.mathis.popcode.error.InvalidFormatException;
 import fr.burlot.mathis.popcode.file.format.Structure;
 import fr.burlot.mathis.popcode.file.format.StructureBuilder;
 import fr.burlot.mathis.popcode.file.format.clazz.attributes.verification.ClassicVerificationStructure;
@@ -14,12 +15,19 @@ import java.util.Objects;
 import java.util.function.Supplier;
 
 /**
+ * Describes stack-map frames used by the verifier to track local-variable and
+ * operand-stack types at bytecode offsets.
+ *
+ * <pre>{@code
  * StackMapTable_attribute {
  *     u2 attribute_name_index;
  *     u4 attribute_length;
  *     u2 number_of_entries;
  *     stack_map_frame entries[number_of_entries];
  * }
+ * }</pre>
+ *
+ * @see <a href="https://docs.oracle.com/javase/specs/jvms/se27/html/jvms-4.html#jvms-4.7.4">JVMS SE 27, §4.7.4: The StackMapTable Attribute</a>
  */
 public class AttributeStackMapTable extends AbstractAttributeStructure {
 
@@ -36,6 +44,7 @@ public class AttributeStackMapTable extends AbstractAttributeStructure {
     private static final Structure OBJECT_VARIABLE = new ObjectVerification();
     private static final Structure UNINITIALIZED_VARIABLE = new UninitializedVerification();
 
+    /** Creates the layout for stack-map frame entries. */
     public AttributeStackMapTable() {
         super(4);
     }
@@ -52,7 +61,9 @@ public class AttributeStackMapTable extends AbstractAttributeStructure {
 
     private static Structure @NotNull [] stackMapFrames() {
         Structure[] frames = new Structure[7];
+        // frame_type 0-63 encodes SAME directly and carries no extra fields.
         frames[0] = BASE_BUILDER.get().build(); // SAME
+        // frame_type 64-127 encodes SAME_LOCALS_1_STACK_ITEM and its one stack item.
         frames[1] = BASE_BUILDER.get()
                 .withArray("stack",
                         "frame_type" /*ignored during parsing*/,
@@ -68,6 +79,7 @@ public class AttributeStackMapTable extends AbstractAttributeStructure {
                         AttributeStackMapTable::verificationTypes,
                         AttributeStackMapTable::tagToVerification)
                 .build(); // SAME_LOCALS_1_STACK_ITEM_EXTENDED
+        // CHOP, SAME_FRAME_EXTENDED, and APPEND all carry offset_delta.
         frames[3] = BASE_BUILDER.get()
                 .withItem("offset_delta", FixeSizeItemType.U2)
                 .build(); // CHOP
@@ -78,10 +90,12 @@ public class AttributeStackMapTable extends AbstractAttributeStructure {
                 .withItem("offset_delta", FixeSizeItemType.U2)
                 .withArray("locals",
                         "frame_type" /* Not ignored during parsing */,
+                        // APPEND frame types 252-254 encode one to three added locals.
                         i -> i - 251,
                         AttributeStackMapTable::verificationTypes,
                         AttributeStackMapTable::tagToVerification)
                 .build(); // APPEND
+        // FULL_FRAME explicitly stores counts and entries for both locals and stack.
         frames[6] = BASE_BUILDER.get()
                 .withItem("offset_delta", FixeSizeItemType.U2)
                 .withItem("number_of_locals", FixeSizeItemType.U2)
@@ -116,46 +130,63 @@ public class AttributeStackMapTable extends AbstractAttributeStructure {
 
     private static Structure dispatchFrame(Object o, Structure[] structures) {
         if (Objects.isNull(o))
-            throw new IllegalArgumentException();
+            throw new InvalidFormatException("stack_map_frame.frame_type", null,
+                    "must be an integer");
 
         if (!(o instanceof Integer))
-            throw new IllegalArgumentException();
+            throw new InvalidFormatException("stack_map_frame.frame_type", o,
+                    "must be an integer");
 
         int i = (int) o;
 
+        // Compact SAME and SAME_LOCALS_1_STACK_ITEM frames encode their form in the tag range.
         if (i >= 0 && i < 64)
             return structures[0];
 
         if (i >= 64 && i < 128)
             return structures[1];
 
+        // 247 is the extended form of SAME_LOCALS_1_STACK_ITEM.
         if (i == 247)
             return structures[2];
 
+        // 248-250 are CHOP; 251 is SAME_FRAME_EXTENDED.
         if (i >= 248 && i < 251)
             return structures[3];
 
         if (i == 251)
             return structures[4];
 
+        // 252-254 are APPEND; 255 is FULL_FRAME.
         if (i >= 252 && i < 255)
             return structures[5];
 
         if (i == 255)
             return structures[6];
 
-        throw new IllegalArgumentException();
+        throw new InvalidFormatException("stack_map_frame.frame_type", i,
+                "must be a supported frame_type");
     }
 
     private static Structure tagToVerification(Object o, Structure[] structures) {
         if (Objects.isNull(o))
-            throw new IllegalArgumentException();
+            throw new InvalidFormatException("verification_type.tag", null,
+                    "must be an integer");
 
         if (!(o instanceof Integer))
-            throw new IllegalArgumentException();
+            throw new InvalidFormatException("verification_type.tag", o,
+                    "must be an integer");
 
         int i = (int) o;
-        Objects.checkIndex(i, structures.length);
+        // The JVM verification_type_info tags are contiguous and index this table directly:
+        // 0=Top, 1=Integer, 2=Float, 3=Double, 4=Long, 5=Null,
+        // 6=UninitializedThis, 7=Object, 8=Uninitialized.
+        try {
+            Objects.checkIndex(i, structures.length);
+        } catch (IndexOutOfBoundsException e) {
+            throw new InvalidFormatException("verification_type.tag", i,
+                    "must identify a supported verification type");
+        }
         return structures[i];
     }
 }

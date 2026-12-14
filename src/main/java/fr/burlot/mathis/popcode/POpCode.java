@@ -7,5 +7,4 @@ public class POpCode {
     static void main() {
         System.out.println(ClassFileFormat.create());
     }
-
 }

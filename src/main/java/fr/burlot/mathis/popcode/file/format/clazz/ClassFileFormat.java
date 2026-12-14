@@ -9,6 +9,9 @@ import fr.burlot.mathis.popcode.file.format.clazz.field.FieldStructure;
 import fr.burlot.mathis.popcode.file.format.items.type.FixeSizeItemType;
 
 /**
+ * Describes the binary layout of a JVM class-file.
+ *
+ * <pre>{@code
  * ClassFile {
  *     u4             magic;
  *     u2             minor_version;
@@ -27,6 +30,9 @@ import fr.burlot.mathis.popcode.file.format.items.type.FixeSizeItemType;
  *     u2             attributes_count;
  *     attribute_info attributes[attributes_count];
  * }
+ * }</pre>
+ *
+ * @see <a href="https://docs.oracle.com/javase/specs/jvms/se27/html/jvms-4.html#jvms-4.1">JVMS SE 27, §4.1: The ClassFile Structure</a>
  */
 public class ClassFileFormat extends FileFormat {
 
@@ -34,6 +40,14 @@ public class ClassFileFormat extends FileFormat {
         super(structure);
     }
 
+    /**
+     * Creates the structure describing a Java {@code .class} file.
+     *
+     * <p>The layout follows the JVM class-file header, constant pool, fields,
+     * methods and class attributes.</p>
+     *
+     * @return a class-file format with its complete structure layout
+     */
     public static ClassFileFormat create() {
         Structure structure = StructureBuilder.create()
                 .withItem("magic", FixeSizeItemType.U4)

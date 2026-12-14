@@ -8,6 +8,10 @@ import fr.burlot.mathis.popcode.file.format.items.type.PrimitiveArrayItemType;
 import fr.burlot.mathis.popcode.file.format.items.type.StructArrayItemType;
 
 /**
+ * Describes a module's dependencies, exported and opened packages, used
+ * services, and provided implementations.
+ *
+ * <pre>{@code
  * Module_attribute {
  *     u2 attribute_name_index;
  *     u4 attribute_length;
@@ -17,20 +21,23 @@ import fr.burlot.mathis.popcode.file.format.items.type.StructArrayItemType;
  *     u2 module_version_index;
  *
  *     u2 requires_count;
- *     {   u2 requires_index;
+ *     {
+ *         u2 requires_index;
  *         u2 requires_flags;
  *         u2 requires_version_index;
  *     } requires[requires_count];
  *
  *     u2 exports_count;
- *     {   u2 exports_index;
+ *     {
+ *         u2 exports_index;
  *         u2 exports_flags;
  *         u2 exports_to_count;
  *         u2 exports_to_index[exports_to_count];
  *     } exports[exports_count];
  *
  *     u2 opens_count;
- *     {   u2 opens_index;
+ *     {
+ *         u2 opens_index;
  *         u2 opens_flags;
  *         u2 opens_to_count;
  *         u2 opens_to_index[opens_to_count];
@@ -40,17 +47,27 @@ import fr.burlot.mathis.popcode.file.format.items.type.StructArrayItemType;
  *     u2 uses_index[uses_count];
  *
  *     u2 provides_count;
- *     {   u2 provides_index;
+ *     {
+ *         u2 provides_index;
  *         u2 provides_with_count;
  *         u2 provides_with_index[provides_with_count];
  *     } provides[provides_count];
  * }
+ * }</pre>
+ *
+ * @see <a href="https://docs.oracle.com/javase/specs/jvms/se27/html/jvms-4.html#jvms-4.7.25">JVMS SE 27, §4.7.25: The Module Attribute</a>
  */
 public class AttributeModule extends AbstractAttributeStructure {
+
+    /** Creates the layout for a module declaration. */
     public AttributeModule() {
         super(15);
     }
 
+    /**
+     * Adds module flags and version, then the requires, exports, opens, uses
+     * and provides tables after the common attribute header.
+     */
     @Override
     protected void build() {
         this.items[2] = new StructureItem("module_name_index", FixeSizeItemType.U2);

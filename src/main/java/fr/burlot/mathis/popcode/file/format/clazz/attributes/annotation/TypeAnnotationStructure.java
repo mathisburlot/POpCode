@@ -1,5 +1,6 @@
 package fr.burlot.mathis.popcode.file.format.clazz.attributes.annotation;
 
+import fr.burlot.mathis.popcode.error.InvalidFormatException;
 import fr.burlot.mathis.popcode.file.format.Structure;
 import fr.burlot.mathis.popcode.file.format.StructureBuilder;
 import fr.burlot.mathis.popcode.file.format.items.StructureItem;
@@ -10,6 +11,10 @@ import fr.burlot.mathis.popcode.file.format.items.type.StructArrayItemType;
 import java.util.Objects;
 
 /**
+ * Describes a type annotation, including the target location, path within the
+ * annotated type, annotation type, and element-value pairs.
+ *
+ * <pre>{@code
  * type_annotation {
  *     u1 target_type;
  *     union {
@@ -27,10 +32,15 @@ import java.util.Objects;
  *     type_path target_path;
  *     u2        type_index;
  *     u2        num_element_value_pairs;
- *     {   u2            element_name_index;
- *         element_value value;
+ *     {
+ *          u2            element_name_index;
+ *          element_value value;
  *     } element_value_pairs[num_element_value_pairs];
  * }
+ * }</pre>
+ *
+ * @see <a href="https://docs.oracle.com/javase/specs/jvms/se27/html/jvms-4.html#jvms-4.7.20.1">JVMS SE 27, §4.7.20.1: The target_info Union</a>
+ * @see <a href="https://docs.oracle.com/javase/specs/jvms/se27/html/jvms-4.html#jvms-4.7.20.2">JVMS SE 27, §4.7.20.2: The type_path Structure</a>
  */
 public class TypeAnnotationStructure extends Structure {
 
@@ -70,7 +80,7 @@ public class TypeAnnotationStructure extends Structure {
             .withItem("type_argument_index", FixeSizeItemType.U1)
             .build();
 
-
+    /** Creates a layout for the target, path and values of a type annotation. */
     public TypeAnnotationStructure() {
         super(6);
         this.items[0] = new StructureItem("target_type", FixeSizeItemType.U1);
@@ -112,23 +122,30 @@ public class TypeAnnotationStructure extends Structure {
 
     private static Structure dispatch(Object o, Structure[] structures) {
         if (Objects.isNull(o))
-            throw new IllegalArgumentException("target_type is null");
+            throw new InvalidFormatException("type_annotation.target_type", null,
+                    "must be an integer");
 
         if (!(o instanceof Integer targetType))
-            throw new IllegalArgumentException("target_type must be an integer");
+            throw new InvalidFormatException("type_annotation.target_type", o,
+                    "must be an integer");
 
         int structureIndex = switch (targetType) {
+            // Type-parameter and bound targets have the same payload shapes.
             case 0x00, 0x01 -> 0;
             case 0x10 -> 1;
             case 0x11, 0x12 -> 2;
+            // Field, return, and receiver targets have an empty target_info.
             case 0x13, 0x14, 0x15 -> 3;
             case 0x16 -> 4;
             case 0x17 -> 5;
+            // Local/resource variables carry a table; exception handlers carry an index.
             case 0x40, 0x41 -> 6;
             case 0x42 -> 7;
+            // Instruction offsets and type-argument offsets have distinct payloads.
             case 0x43, 0x44, 0x45, 0x46 -> 8;
             case 0x47, 0x48, 0x49, 0x4a, 0x4b -> 9;
-            default -> throw new IllegalArgumentException("Invalid target_type: " + targetType);
+            default -> throw new InvalidFormatException("type_annotation.target_type", targetType,
+                    "must be a supported JVMS target_type");
         };
         return structures[structureIndex];
     }

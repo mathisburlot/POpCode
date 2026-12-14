@@ -7,6 +7,10 @@ import fr.burlot.mathis.popcode.file.format.items.type.FixeSizeItemType;
 import fr.burlot.mathis.popcode.file.format.items.type.StructArrayItemType;
 
 /**
+ * Describes the {@code field_info} structure used for each field declared by
+ * a class.
+ *
+ * <pre>{@code
  * field_info {
  *     u2             access_flags;
  *     u2             name_index;
@@ -14,9 +18,13 @@ import fr.burlot.mathis.popcode.file.format.items.type.StructArrayItemType;
  *     u2             attributes_count;
  *     attribute_info attributes[attributes_count];
  * }
+ * }</pre>
+ *
+ * @see <a href="https://docs.oracle.com/javase/specs/jvms/se27/html/jvms-4.html#jvms-4.5">JVMS SE 27, §4.5: Fields</a>
  */
 public class FieldStructure extends Structure {
 
+    /** Creates the layout for a field declaration and its attributes. */
     public FieldStructure() {
         super(5);
         build();
